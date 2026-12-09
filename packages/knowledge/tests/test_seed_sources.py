@@ -146,6 +146,9 @@ def _set_only_version(engine, title, license_str, display):
         return w.id
 
 
+_STEIN = '[[source]]\ntitle = "Steinsaltz on Shabbat"\ntier = "modern_secondary"\nrole = "lens"\n'
+
+
 def test_personal_only_version_requires_personal_tier(world, tmp_path):
     from rav_knowledge.sources import required_license_tier
 
@@ -154,24 +157,72 @@ def test_personal_only_version_requires_personal_tier(world, tmp_path):
     with Session(world.engine) as s:
         need, basis = required_license_tier(s, s.get(Work, wid), policy)
         assert need == "PERSONAL_ONLY_RESTRICTED" and "Personal-Use-Only" in basis[0]
-    entry = (
-        '[[source]]\ntitle = "Steinsaltz on Shabbat"\ntier = "modern_secondary"\nrole = "lens"\n'
-    )
-    # negative: a looser declaration (non-commercial, or public) is refused and nothing is written
+
+
+def test_personal_only_loose_declaration_refused_and_exact_accepted(world, tmp_path):
+    # independent of the computation above: only the refusal logic + the written rows
+    policy = _personal_policy(tmp_path)
+    wid = _set_only_version(world.engine, "Steinsaltz on Shabbat", "Personal-Use-Only", False)
     for declared in ("NON_COMMERCIAL_ONLY", "PUBLIC_COMMERCIAL"):
-        p = _seed(tmp_path, entry + f'license_tier = "{declared}"\n')
+        p = _seed(tmp_path, _STEIN + f'license_tier = "{declared}"\n')
         with Session(world.engine) as s:
             res = seed_sources(s, p, policy_path=policy)
             s.commit()
             assert res["registered"] == []
             assert "looser than PERSONAL_ONLY_RESTRICTED" in res["refused"][0]["reason"]
             assert s.get(KlSource, wid) is None
-    p = _seed(tmp_path, entry + 'license_tier = "PERSONAL_ONLY_RESTRICTED"\n')
+    p = _seed(tmp_path, _STEIN + 'license_tier = "PERSONAL_ONLY_RESTRICTED"\n')
     with Session(world.engine) as s:
         res = seed_sources(s, p, policy_path=policy)
         s.commit()
         assert [r["title"] for r in res["registered"]] == ["Steinsaltz on Shabbat"]
         assert s.get(KlSource, wid).license_tier == "PERSONAL_ONLY_RESTRICTED"
+
+
+def test_personal_only_class_not_indexable_stays_out_of_the_computation(world, tmp_path):
+    from rav_knowledge.sources import required_license_tier
+
+    policy = _personal_policy(tmp_path)
+    wid = _set_only_version(world.engine, "Steinsaltz on Shabbat", "Personal-Use-Only", False)
+    with Session(world.engine) as s:
+        for v in s.scalars(select(Version).where(Version.work_id == wid)):
+            v.can_index = False
+        s.commit()
+    with Session(world.engine) as s:
+        assert required_license_tier(s, s.get(Work, wid), policy)[0] is None
+
+
+def test_personal_only_matches_through_an_alias(world, tmp_path):
+    from rav_ai.config import POLICY_PATH
+
+    from rav_knowledge.sources import required_license_tier
+
+    p = tmp_path / "policy.toml"
+    p.write_text(
+        POLICY_PATH.read_text(encoding="utf-8")
+        + '\n[licenses."personal-use-only"]\naliases = ["PUO-1.0"]\ncan_index = true\n'
+        "can_display_public = false\ncan_train = false\npersonal_only = true\n",
+        encoding="utf-8",
+    )
+    wid = _set_only_version(world.engine, "Steinsaltz on Shabbat", "PUO-1.0", False)
+    with Session(world.engine) as s:
+        assert required_license_tier(s, s.get(Work, wid), p)[0] == "PERSONAL_ONLY_RESTRICTED"
+
+
+def test_personal_only_must_be_a_real_bool(tmp_path):
+    from rav_ai.config import POLICY_PATH
+
+    from rav_knowledge.sources import personal_only_licenses
+
+    p = tmp_path / "policy.toml"
+    p.write_text(
+        POLICY_PATH.read_text(encoding="utf-8")
+        + '\n[licenses."bad-class"]\ncan_index = true\ncan_display_public = false\n'
+        'can_train = false\npersonal_only = "false"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="bad-class"):
+        personal_only_licenses(p)
 
 
 def test_cc_by_nc_stays_non_commercial_not_personal(world):
@@ -206,3 +257,11 @@ def test_shipped_seed_covers_the_codes_and_lists_the_requested_skips():
         "Sha'ar HaTziyun",
     ):
         assert t in skipped and t not in by
+
+
+def test_torat_emet_works_are_declared_non_commercial():
+    # live Sefaria API (2026-12-09): Torat Emet 363/357 are CC-BY-NC although the DB says PD;
+    # the seed declares the stricter tier until Yair decides (seed-sources accepts stricter).
+    by = {e["title"]: e for e in load_seed()["source"]}
+    for t in ("Shulchan Arukh, Orach Chayim", "Ba'er Hetev on Shulchan Arukh, Orach Chayim"):
+        assert by[t]["license_tier"] == "NON_COMMERCIAL_ONLY"

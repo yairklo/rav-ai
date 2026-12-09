@@ -6,6 +6,8 @@
 #                  the Shulchan Arukh = codes, their commentaries = nosei_kelim. A standalone later
 #                  code (Arukh HaShulchan, Chayei Adam, Kitzur) is codes-or-acharonim: undecided by
 #                  the draft, so not registered.
+#                  Beit Yosef is nosei_kelim (a commentary on the Tur), not codes as in the v2 plan
+#                  (line 25); no behaviour change (TIER_LEVEL is 3 for both).
 #   role         - primary: the work's own text is a source of claims (lenses / reference-only
 #                  works are LENS_RECORDS in rav_knowledge/sources.py)
 #   weight_tier  - the draft's grade: יסוד = core, חשוב = major, מורחב = extended
@@ -184,7 +186,7 @@ title = "Shulchan Arukh, Orach Chayim"
 tier = "codes"
 role = "primary"
 weight_tier = "core"
-license_tier = "PUBLIC_COMMERCIAL"     # Lemberg 1893 / Torat Emet: Public Domain (2 versions without a license, not indexable)
+license_tier = "NON_COMMERCIAL_ONLY"   # live Sefaria API 2026-12-09: Torat Emet 363 CC-BY-NC; DB says PD - pending Yair (stricter declared; Maginei Eretz 1893 is PD; unlicensed versions not indexable)
 draft = "§4 שו\"ע (מחבר ורמ\"א)"
 
 [[source]]
@@ -232,7 +234,7 @@ title = "Ba'er Hetev on Shulchan Arukh, Orach Chayim"
 tier = "nosei_kelim"
 role = "primary"
 weight_tier = "major"
-license_tier = "PUBLIC_COMMERCIAL"     # Torat Emet: Public Domain
+license_tier = "NON_COMMERCIAL_ONLY"   # live Sefaria API 2026-12-09: Torat Emet 357 CC-BY-NC; DB says PD - pending Yair
 draft = "§4 באר היטב"
 
 [[source]]
@@ -324,7 +326,7 @@ reason = "draft §4 חשוב, Public Domain, but tier undecided: a standalone la
 
 [[not_registered]]
 title = "Kitzur Shulchan Arukh"
-reason = "draft §4 מורחב, license OK, but tier undecided: a standalone later code (codes vs acharonim)"
+reason = "draft §4 מורחב, license: Torat Emet 357 is CC-BY-NC on the live Sefaria API 2026-12-09 (DB says PD), Wikisource CC-BY-SA; tier undecided: a standalone later code (codes vs acharonim)"
 
 [[not_registered]]
 title = "Sha'ar HaTziyun"
@@ -357,7 +359,7 @@ reason = "draft §5 מורחב (derush), Public Domain: outside this seed's scop
 
 [[not_registered]]
 title = "Mishneh Torah, Scroll of Esther and Hanukkah"
-reason = "draft §2 יסוד, license OK (Torat Emet PD / Wikisource CC-BY-SA): the Rambam is outside the Shabbat-commentary and §3/§4 scope so far"
+reason = "draft §2 יסוד, license: Torat Emet 363 is CC-BY-NC on the live Sefaria API 2026-12-09 (DB says PD), Wikisource CC-BY-SA; the Rambam is outside the Shabbat-commentary and §3/§4 scope so far"
 
 [[not_registered]]
 title = "Maggid Mishneh on Mishneh Torah, Scroll of Esther and Hanukkah"

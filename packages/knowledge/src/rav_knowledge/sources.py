@@ -179,12 +179,13 @@ def personal_only_licenses(policy_path: Path = POLICY_PATH) -> tuple[LicensePoli
     the knowledge layer; it does not change the three flags ingest stores on a version)."""
     policy = LicensePolicy.load(policy_path)
     raw = tomllib.loads(policy_path.read_text(encoding="utf-8")).get("licenses", {})
-    keys = {
-        policy.match(k)
-        for name, v in raw.items()
-        if v.get("personal_only")
-        for k in (name, *v.get("aliases", []))
-    }
+    keys: set[str] = set()
+    for name, v in raw.items():
+        flag = v.get("personal_only", False)
+        if not isinstance(flag, bool):
+            raise ValueError(f"license class {name!r}: personal_only must be a bool, got {flag!r}")
+        if flag:
+            keys.update(policy.match(k) for k in (name, *v.get("aliases", [])))
     return policy, keys - {"unknown"}
 
 
